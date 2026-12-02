@@ -8,6 +8,10 @@
 #define MESSAGE_REPETITIONS 5
 #define POWER_TRIP_RETRY_DELAY 100
 #define MAX_POWER_TRIP_COUNT 5
+// The display sends one frame every ~18 ms and repeats the pre power on message for ~550 ms
+// before sending the power on message. Some mainboards (e.g. EP2333) only wake up with this timing.
+#define POWER_ON_FRAME_INTERVAL 18
+#define PRE_POWER_ON_DURATION 600
 
 namespace esphome
 {
@@ -114,6 +118,12 @@ namespace esphome
                 uint power_trip_count_ = 0;
                 /// @brief determines how often the power on message is repeated
                 uint power_message_repetitions_ = 5;
+                /// @brief Remaining power on messages of the running power on sequence; 0 if no sequence is running
+                uint power_on_messages_left_ = 0;
+                /// @brief Start time of the running power on sequence
+                uint32_t power_on_start_ = 0;
+                /// @brief Time the last message of the power on sequence was sent
+                uint32_t last_power_on_message_ = 0;
                 /// @brief initial power state reference
                 bool *initial_state_;
             };
