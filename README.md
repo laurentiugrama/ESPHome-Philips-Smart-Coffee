@@ -7,7 +7,7 @@ Currently supported Coffee Machine models include:
 |Series     | Model Number        |
 |-----------|---------------------|
 |Series 2200| `EP2220`, `EP2235`  |
-|Series 2300| `EP2333` (experimental, see below) |
+|Series 2300| `EP2333`            |
 |Series 3200| `EP3243`, `EP3246`  |
 
 My modified `EP2220`:
@@ -36,7 +36,7 @@ A example configuration can be found [here](example.yaml)
 - **power_message_repetitions**(**Optional**: uint): Determines how many message repetitions are used while turning on the machine. On some hardware combinations a higher value such as `25` is required to turn on the display successfully. Defaults to `5`.
 - **language**(**Optional**: int): Status sensor language. Select one of `en-US`, `de-DE`, `it-IT`, `hu-HU`. Defaults to `en-US`.
 - **model**(**Optional**: int): Different models or revisions may use different commands. This option can be used to specify the command set used by this component. Select one of `EP_2220`, `EP_2235`, `EP_2333`, `EP_3243`, `EP_3246`. Defaults to `EP_2220`.
-  - `EP_2333`: Series 2300 with espresso, coffee, hot water and cappuccino buttons. The machine identifier (`00 01 01 15`) was captured on an `EP2339`. The remaining commands were computed using the checksum. This model is untested on a real `EP2333`. Before relying on it, check the bytes 3-6 your display sends. Enable `debug` on the display UART and look at any message starting with `D5:55:00`. If they differ, the command set needs to be regenerated.
+  - `EP_2333`: Series 2300 with espresso, coffee, hot water and cappuccino buttons. The machine identifier (`00 01 01 15`) was confirmed on an `EP2333`. The espresso, coffee, hot water and play/pause commands match captured messages. The remaining commands were computed using the checksum.
 
 ## Philips Power switch
 

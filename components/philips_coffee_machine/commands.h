@@ -58,9 +58,9 @@ namespace esphome
 #elif defined(PHILIPS_EP2333)
         // Series 2300 (EP2333, 4 buttons: espresso, coffee, hot water, cappuccino).
         // Same message layout as the EP2235, but bytes 3-6 (machine identifier) are 00 01 01 15.
-        // The identifier was captured on an EP2339 (upstream issue #37); pre power on, power on and
-        // status request captures match exactly. All other messages are derived using the
-        // CRC-16/CCITT checksum (poly 0x1021, init 0xAAAA) described in protocol.md.
+        // The identifier was first reported for an EP2339 (upstream issue #37) and confirmed on an EP2333:
+        // status request, espresso, coffee, hot water and play/pause captures match exactly.
+        // All other messages are derived using the CRC-16/CCITT checksum (poly 0x1021, init 0xAAAA).
         // Sending a wrong identifier leaves hot water/cappuccino non-functional until the next power cycle.
         const uint8_t message_header[2] = {0xD5, 0x55};
         const uint8_t led_off = 0x00;
