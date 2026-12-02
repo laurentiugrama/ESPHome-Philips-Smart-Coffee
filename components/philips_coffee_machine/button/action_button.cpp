@@ -100,7 +100,7 @@ namespace esphome
                     action = PLAY_PAUSE;
                 }
 #endif
-#ifdef PHILIPS_EP2235
+#if defined(PHILIPS_EP2235) || defined(PHILIPS_EP2333)
                 // Cappuccino
                 if (action == SELECT_CAPPUCCINO || action == MAKE_CAPPUCCINO)
                 {
