@@ -16,6 +16,33 @@ namespace esphome
 
             void Power::loop()
             {
+                // Power on sequence: mimic the display's timing, one message per interval.
+                // Pre power on messages first, then the power on messages, then trip the display power.
+                if (power_on_messages_left_ > 0)
+                {
+                    if (millis() - last_power_on_message_ < POWER_ON_FRAME_INTERVAL)
+                        return;
+                    last_power_on_message_ = millis();
+
+                    if (millis() - power_on_start_ < PRE_POWER_ON_DURATION)
+                    {
+                        mainboard_uart_->write_array(command_pre_power_on);
+                    }
+                    else
+                    {
+                        mainboard_uart_->write_array(cleaning_ ? command_power_with_cleaning : command_power_without_cleaning);
+                        power_on_messages_left_--;
+                        if (power_on_messages_left_ == 0)
+                        {
+                            // Perform power trip once the sequence has been sent
+                            should_power_trip_ = true;
+                            power_trip_count_ = 0;
+                        }
+                    }
+                    mainboard_uart_->flush();
+                    return;
+                }
+
                 if (should_power_trip_ && millis() - last_power_trip_ > power_trip_delay_ + POWER_TRIP_RETRY_DELAY)
                 {
                     if (power_trip_count_ >= MAX_POWER_TRIP_COUNT)
@@ -39,32 +66,18 @@ namespace esphome
             {
                 if (state)
                 {
-                    // Send pre-power on message
-                    for (unsigned int i = 0; i <= power_message_repetitions_; i++)
-                        mainboard_uart_->write_array(command_pre_power_on);
-
-                    // Send power on message
-                    if (cleaning_)
-                    {
-                        // Send power on command with cleaning
-                        for (unsigned int i = 0; i <= power_message_repetitions_; i++)
-                            mainboard_uart_->write_array(command_power_with_cleaning);
-                    }
-                    else
-                    {
-                        // Send power on command without cleaning
-                        for (unsigned int i = 0; i <= power_message_repetitions_; i++)
-                            mainboard_uart_->write_array(command_power_without_cleaning);
-                    }
-
-                    mainboard_uart_->flush();
-
-                    // Perform power trip in component loop
-                    should_power_trip_ = true;
-                    power_trip_count_ = 0;
+                    // Start the power on sequence; messages and the power trip are sent from the component loop
+                    power_on_messages_left_ = power_message_repetitions_ + 1;
+                    power_on_start_ = millis();
+                    last_power_on_message_ = millis() - POWER_ON_FRAME_INTERVAL;
+                    should_power_trip_ = false;
                 }
                 else
                 {
+                    // Abort a running power on sequence
+                    power_on_messages_left_ = 0;
+                    should_power_trip_ = false;
+
                     // Send power off message
                     for (unsigned int i = 0; i <= power_message_repetitions_; i++)
                         mainboard_uart_->write_array(command_power_off);

@@ -1,0 +1,1047 @@
+# =====================================================================
+#  Philips coffee machine dashboard (needs coffee_machine_package.yaml)
+#
+#  Requirements (HACS / Marketplace, frontend):
+#    - button-card        https://github.com/custom-cards/button-card
+#    - apexcharts-card    https://github.com/RomRider/apexcharts-card
+#  Optional font (Settings > Dashboards > ... > Resources, type "Stylesheet"):
+#    https://fonts.googleapis.com/css2?family=Geist:wght@200..700&display=swap
+#
+#  Install: Settings > Dashboards > Add dashboard > "New dashboard from scratch",
+#  open it, top-right pencil > three dots > "Raw configuration editor",
+#  replace everything with this file and save.
+#  If you renamed sensor.coffee_machine_status in the package, do the same here.
+#  Photos: Unsplash (free license), loaded from images.unsplash.com.
+# =====================================================================
+button_card_templates:
+  coffee_drink:
+    custom_fields:
+      m: '[[[ const s = entity ? entity.state : ''''; const b = variables.brewing.includes(s); const sel = variables.selected.includes(s); const num = id => { const x = states[id]; const n = x ? parseFloat(x.state) : NaN; return isNaN(n) ? 0 : Math.round(n); }; const k = variables.k; const today = num(`sensor.coffee_${k}_today`); const month = num(`sensor.coffee_${k}_month`); const tot = num(`sensor.coffee_${k}_total`); const all = [''espresso'',''coffee'',''cappuccino'',''hot_water''].reduce((a, d) => a + num(`sensor.coffee_${d}_month`), 0); const share = all ? Math.round(month / all * 100) : 0; const steam = b ? `<div style=''position:absolute;left:50%;top:22%;width:60px;height:60px;transform:translateX(-50%);pointer-events:none''>${[0, 1, 2].map(i => `<span style=''position:absolute;bottom:0;left:${14 + i * 14}px;width:7px;height:30px;border-radius:50%;background:rgba(255,255,255,.55);filter:blur(5px);animation:coffee-steam 2.2s ${i * .45}s ease-out infinite''></span>`).join('''')}</div>` : ''''; const chip = (b || sel) ? `<span style=''position:absolute;left:12px;top:12px;padding:6px 12px;border-radius:999px;font-size:11.5px;font-weight:600;color:#1d1307;background:#FFB547;box-shadow:0 4px 18px rgba(255,181,71,.45);display:flex;align-items:center;gap:6px''>${b ? `<span style=''width:6px;height:6px;border-radius:50%;background:#1d1307;animation:coffee-pulse 1s infinite''></span>brewing` : ''selected''}</span>` : ''''; return `<div style=''position:relative;width:100%;aspect-ratio:9/10;background:#15100c url("${variables.img}") top center/100% auto no-repeat''><div style=''position:absolute;inset:0;background:linear-gradient(180deg,rgba(21,16,12,0) 0%,rgba(21,16,12,0) 50%,rgba(21,16,12,.85) 64%,#15100c 70%)''></div>${steam}${chip}<div class=''coffee-pan'' style=''position:absolute;left:10px;right:10px;bottom:10px;padding:12px 14px;border-radius:20px;background:rgba(20,15,11,.38);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.16);display:flex;align-items:flex-end;justify-content:space-between;gap:8px;text-align:left''><div style=''min-width:0''><div class=''coffee-name'' style=''font-size:17px;font-weight:600;letter-spacing:-.015em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis''>${variables.label}</div><div style=''font-size:11.5px;color:rgba(255,255,255,.62);margin-top:2px;white-space:nowrap''>month ${month}<span class=''coffee-tot''> · total ${tot}</span></div></div><div style=''text-align:right;flex:0 0 auto''><div class=''coffee-cnt'' style=''font-size:30px;font-weight:300;line-height:1;letter-spacing:-.04em;color:#fff''>${today}</div><div style=''font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.5)''>today</div></div></div></div><div style=''padding:12px 16px 15px''><div style=''display:flex;justify-content:space-between;font-size:11px;color:rgba(255,255,255,.5);margin-bottom:7px''><span>share of this month</span><span style=''color:#fff;font-weight:500''>${share}%</span></div><div style=''height:5px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden''><div style=''height:100%;width:${Math.max(2, share)}%;border-radius:3px;background:linear-gradient(90deg, ${variables.col}99, ${variables.col})''></div></div></div>`; ]]]'
+    entity: sensor.coffee_machine_status
+    extra_styles: |
+      @keyframes coffee-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.7)}}
+      @keyframes coffee-glow{0%,100%{box-shadow:0 0 0 1px rgba(255,181,71,.55),0 0 18px rgba(255,181,71,.15)}50%{box-shadow:0 0 0 1px rgba(255,181,71,.9),0 0 46px rgba(255,181,71,.4)}}
+      @keyframes coffee-steam{0%{transform:translateY(10px) scaleX(1);opacity:0}25%{opacity:.75}100%{transform:translateY(-34px) scaleX(1.6);opacity:0}}
+      @keyframes coffee-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+      ha-card{animation:coffee-rise .6s cubic-bezier(.2,.8,.2,1) both}
+      ha-card{transition:transform .45s cubic-bezier(.2,.8,.2,1), box-shadow .45s}ha-card:hover{transform:translateY(-4px)}@media (max-width: 767px){ .coffee-name{font-size:15px !important} .coffee-cnt{font-size:24px !important} .coffee-tot{display:none} .coffee-pan{padding:10px 12px !important;left:8px !important;right:8px !important;bottom:8px !important} }
+    styles:
+      card:
+      - animation: '[[[ return entity && variables.brewing.includes(entity.state) ? ''coffee-glow 1.8s ease-in-out infinite'' : ''coffee-rise .6s cubic-bezier(.2,.8,.2,1) both''; ]]]'
+      - opacity: '[[[ return !entity || entity.state === ''unavailable'' ? ''.55'' : ''1''; ]]]'
+      - position: relative
+      custom_fields:
+        x2:
+        - position: absolute
+        - top: 12px
+        - right: 12px
+        - z-index: '3'
+      grid:
+      - grid-template-areas: '''m'''
+    tap_action:
+      action: perform-action
+      confirmation:
+        text: '[[[ return entity && entity.state === ''unavailable'' ? ''The machine is offline. Try anyway?'' : `Is the cup in place? Making ${variables.label.toLowerCase()}.`; ]]]'
+      data:
+        drink: '[[[ return variables.drink; ]]]'
+      perform_action: script.coffee_brew_start
+    template: coffee_glass
+    triggers_update: all
+    variables:
+      brewing: []
+      col: '#E0A458'
+      img: ''
+      k: ''
+      label: ''
+      pos: center
+      selected: []
+      drink: ''
+  coffee_power:
+    entity: sensor.coffee_machine_status
+    icon: mdi:power
+    show_icon: true
+    show_name: false
+    show_state: false
+    styles:
+      card:
+      - width: 56px
+      - height: 56px
+      - border-radius: 50%
+      - padding: '0'
+      - background: '[[[ return entity && ![''Off'',''unavailable''].includes(entity.state) ? ''rgba(139,227,176,.16)'' : ''rgba(255,255,255,.08)''; ]]]'
+      - backdrop-filter: blur(16px)
+      - -webkit-backdrop-filter: blur(16px)
+      - border: '[[[ return entity && ![''Off'',''unavailable''].includes(entity.state) ? ''1px solid rgba(139,227,176,.5)'' : ''1px solid rgba(255,255,255,.16)''; ]]]'
+      - box-shadow: '[[[ return entity && ![''Off'',''unavailable''].includes(entity.state) ? ''inset 0 1px 0 rgba(255,255,255,.2), 0 0 28px rgba(139,227,176,.28)'' : ''inset 0 1px 0 rgba(255,255,255,.15)''; ]]]'
+      icon:
+      - width: 24px
+      - color: '[[[ return entity && ![''Off'',''unavailable''].includes(entity.state) ? ''#8BE3B0'' : ''rgba(255,255,255,.8)''; ]]]'
+    tap_action:
+      action: perform-action
+      confirmation:
+        text: '[[[ return entity && entity.state === ''Off'' ? ''Turn the machine on (without rinsing)?'' : ''Turn the machine off? It will do its usual rinse.''; ]]]'
+      perform_action: script.coffee_power_toggle
+    triggers_update: all
+  coffee_period:
+    custom_fields:
+      t: '[[[ const a = entity && entity.state === variables.opt; return `<span style=''font-size:12.5px;font-weight:${a ? 600 : 500};color:${a ? ''#FFB547'' : ''rgba(255,255,255,.72)''};white-space:nowrap''>${variables.opt}</span>`; ]]]'
+    entity: input_select.coffee_stats_period
+    show_icon: false
+    show_name: false
+    show_state: false
+    styles:
+      card:
+      - padding: 8px 6px
+      - border-radius: 999px
+      - font-family: '''Geist'',''Inter'',system-ui,sans-serif'
+      - box-shadow: none
+      - background: '[[[ return entity && entity.state === variables.opt ? ''rgba(255,181,71,.18)'' : ''rgba(255,255,255,.05)''; ]]]'
+      - border: '[[[ return entity && entity.state === variables.opt ? ''1px solid rgba(255,181,71,.55)'' : ''1px solid rgba(255,255,255,.1)''; ]]]'
+      - transition: all .3s
+      - min-width: '0'
+      grid:
+      - grid-template-areas: '''t'''
+    tap_action:
+      action: perform-action
+      data:
+        option: '[[[ return variables.opt; ]]]'
+      perform_action: input_select.select_option
+      target:
+        entity_id: input_select.coffee_stats_period
+    triggers_update:
+    - input_select.coffee_stats_period
+    variables:
+      opt: ''
+  coffee_task:
+    custom_fields:
+      m: '[[[ const esm = (v) => { const num = id => { const s = states[id]; const n = s ? parseFloat(s.state) : NaN; return isNaN(n) ? 0 : n; }; const u = states[`input_datetime.coffee_${v.task}_last`]; const k = states[`input_number.coffee_${v.task}_cups`]; const set = !!u && u.attributes.year >= 2020; const days = set ? (Date.now() - u.attributes.timestamp * 1000) / 86400000 : NaN; const snap = k ? (parseFloat(k.state) || 0) : 0; const since = Math.max(0, Math.round((v.task === ''lattego'' ? num(''counter.coffee_cappuccino'') : num(''sensor.coffee_cups_total'')) - snap)); let interval = v.interval || 0; const cups_limit = v.cups_limit || 0; if (v.task === ''grease'') { const month = [''espresso'',''coffee'',''cappuccino'',''hot_water''].reduce((a, t) => a + num(`sensor.coffee_${t}_month`), 0); interval = month / Math.max(1, new Date().getDate()) > 10 ? 30 : 60; } const G = ''#8BE3B0'', A = ''#FFB547'', R = ''#FF6B6B'', M = ''rgba(255,255,255,.45)''; const o = {set, since, interval, cups_limit, pct: 0, c: M, st: ''not logged'', short: ''not logged'', ok: false, left: Infinity}; if (!set) return o; const d = Math.floor(days); o.ago = d < 1 ? ''today'' : (d === 1 ? ''yesterday'' : `${d} days ago`); if (v.task === ''lattego'') { o.pct = since > 0 ? 100 : 6; o.c = since > 0 ? A : G; o.st = since > 0 ? ''needs cleaning'' : ''clean''; o.short = since > 0 ? `${since} cappuccino` : ''clean''; o.ok = since === 0; o.left = since > 0 ? 0 : 99; return o; } if (interval > 0 || cups_limit > 0) { const r = Math.max(interval > 0 ? days / interval : 0, cups_limit > 0 ? since / cups_limit : 0); o.pct = Math.min(100, Math.max(4, r * 100)); o.c = r >= 1 ? R : (r >= .8 ? A : G); o.ok = r < .8; const ld = interval > 0 ? interval - days : Infinity; const lc = cups_limit > 0 ? cups_limit - since : Infinity; o.left = Math.min(ld, lc / Math.max(1, since / Math.max(days, 1))); if (r >= 1) { o.st = ''overdue''; o.short = ''overdue''; } else { const L = Math.ceil(ld); o.st = o.c === A ? ''soon'' : ''ok''; o.short = isFinite(ld) ? (L <= 1 ? ''tomorrow'' : `in ${L} days`) : `${lc} cups`; } return o; } o.pct = 0; o.c = M; o.st = ''on light''; o.short = ''when the light is on''; o.ok = true; o.left = 999; return o; }; const v = variables; const o = esm(v); const r = 24, C = 2 * Math.PI * r, dash = o.pct / 100 * C; const ring = `<svg width=''64'' height=''64'' viewBox=''0 0 64 64'' style=''position:absolute;inset:0''><circle cx=''32'' cy=''32'' r=''${r}'' fill=''none'' stroke=''rgba(255,255,255,.08)'' stroke-width=''5'' ${o.set ? '''' : "stroke-dasharray=''3 5''"}/><circle cx=''32'' cy=''32'' r=''${r}'' fill=''none'' stroke=''${o.c}'' stroke-width=''5'' stroke-linecap=''round'' stroke-dasharray=''${dash} ${C}'' transform=''rotate(-90 32 32)'' style=''filter:drop-shadow(0 0 6px ${o.c}88);transition:stroke-dasharray .8s''/></svg>`; return `<div style=''display:flex;flex-direction:column;align-items:flex-start;gap:12px;text-align:left''><div style=''position:relative;width:64px;height:64px;display:grid;place-items:center''>${ring}<ha-icon icon=''${v.icon}'' style=''--mdc-icon-size:22px;color:${o.set ? o.c : ''rgba(255,255,255,.6)''}''></ha-icon></div><div style=''min-width:0;width:100%''><div style=''font-size:13.5px;font-weight:600;color:#fff;line-height:1.25''>${v.label}</div><div style=''font-size:12px;font-weight:500;color:${o.c};margin-top:3px''>${o.short}</div><div style=''font-size:11px;color:rgba(255,255,255,.42);margin-top:2px''>${o.set ? o.ago + (v.task === ''lattego'' ? '''' : ` · ${o.since}${o.cups_limit ? '' / '' + o.cups_limit : ''''} cups`) : ''tap once done''}</div></div></div>`; ]]]'
+    extra_styles: |
+      @keyframes coffee-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.7)}}
+      @keyframes coffee-glow{0%,100%{box-shadow:0 0 0 1px rgba(255,181,71,.55),0 0 18px rgba(255,181,71,.15)}50%{box-shadow:0 0 0 1px rgba(255,181,71,.9),0 0 46px rgba(255,181,71,.4)}}
+      @keyframes coffee-steam{0%{transform:translateY(10px) scaleX(1);opacity:0}25%{opacity:.75}100%{transform:translateY(-34px) scaleX(1.6);opacity:0}}
+      @keyframes coffee-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+      ha-card{animation:coffee-rise .6s cubic-bezier(.2,.8,.2,1) both}
+      ha-card{transition:transform .4s cubic-bezier(.2,.8,.2,1)}ha-card:hover{transform:translateY(-3px)}
+    styles:
+      card:
+      - border-radius: 24px
+      grid:
+      - padding: 16px
+    tap_action:
+      action: perform-action
+      confirmation:
+        text: |
+          [[[ return `${variables.rule}
+
+          Mark “${variables.label}” as done now?`; ]]]
+      data:
+        task: '[[[ return variables.task; ]]]'
+      perform_action: script.coffee_maintenance_done
+    template: coffee_glass
+    triggers_update: all
+    variables:
+      cups_limit: 0
+      icon: mdi:wrench
+      label: ''
+      rule: ''
+      task: ''
+      interval: 0
+  coffee_wrap:
+    custom_fields:
+      t: '[[[ return `<div style=''text-align:left''><div style=''font-size:15px;font-weight:600;color:#fff''>${variables.title}</div>${variables.sub ? `<div style=''font-size:12px;color:rgba(255,255,255,.5);margin-top:1px''>${variables.sub}</div>` : ''''}</div>`; ]]]'
+    styles:
+      custom_fields:
+        c:
+        - justify-self: stretch
+        - --ha-card-background: transparent
+        - --card-background-color: transparent
+        - --ha-card-border-width: '0'
+        - --ha-card-box-shadow: none
+        - --ha-card-backdrop-filter: none
+        - --primary-text-color: '#f5efe8'
+        - --secondary-text-color: rgba(255,255,255,.55)
+        t:
+        - justify-self: start
+        - padding: 2px 8px 4px
+      grid:
+      - grid-template-areas: '''t'' ''c'''
+      - grid-template-columns: 1fr
+      - padding: 18px 16px 10px
+    template: coffee_glass
+    variables:
+      sub: ''
+      title: ''
+  coffee_x2:
+    custom_fields:
+      t: <span style='font-size:13px;font-weight:600;color:#fff;letter-spacing:.02em'>2×</span>
+    show_icon: false
+    show_name: false
+    show_state: false
+    styles:
+      card:
+      - padding: 7px 13px
+      - border-radius: 999px
+      - background: rgba(20,15,11,.35)
+      - backdrop-filter: blur(14px) saturate(160%)
+      - -webkit-backdrop-filter: blur(14px) saturate(160%)
+      - border: 1px solid rgba(255,255,255,.22)
+      - box-shadow: inset 0 1px 0 rgba(255,255,255,.2)
+      - font-family: '''Geist'',''Inter'',system-ui,sans-serif'
+      grid:
+      - grid-template-areas: '''t'''
+    tap_action:
+      action: perform-action
+      confirmation:
+        text: '[[[ return `Is the cup in place? Making 2× ${variables.label.toLowerCase()}.`; ]]]'
+      data:
+        drink: '[[[ return variables.drink; ]]]'
+      perform_action: script.coffee_brew_start
+    variables:
+      label: ''
+      drink: ''
+  coffee_glass:
+    extra_styles: |
+      @keyframes coffee-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.7)}}
+      @keyframes coffee-glow{0%,100%{box-shadow:0 0 0 1px rgba(255,181,71,.55),0 0 18px rgba(255,181,71,.15)}50%{box-shadow:0 0 0 1px rgba(255,181,71,.9),0 0 46px rgba(255,181,71,.4)}}
+      @keyframes coffee-steam{0%{transform:translateY(10px) scaleX(1);opacity:0}25%{opacity:.75}100%{transform:translateY(-34px) scaleX(1.6);opacity:0}}
+      @keyframes coffee-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+      ha-card{animation:coffee-rise .6s cubic-bezier(.2,.8,.2,1) both}
+    show_icon: false
+    show_name: false
+    show_state: false
+    styles:
+      card:
+      - border-radius: 28px
+      - padding: '0'
+      - background: linear-gradient(145deg, rgba(255,255,255,.085) 0%, rgba(255,255,255,.025) 100%)
+      - backdrop-filter: blur(28px) saturate(160%)
+      - -webkit-backdrop-filter: blur(28px) saturate(160%)
+      - border: 1px solid rgba(255,255,255,.10)
+      - box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 30px 60px -30px rgba(0,0,0,.75)
+      - font-family: '''Geist'',''Inter'',system-ui,sans-serif'
+      - color: '#f5efe8'
+      - overflow: hidden
+      custom_fields:
+        m:
+        - justify-self: stretch
+        - min-width: '0'
+        - white-space: normal
+      grid:
+      - grid-template-areas: '''m'''
+      - grid-template-columns: 1fr
+    tap_action:
+      action: none
+views:
+- background: 'radial-gradient(1100px 650px at 8% -8%, rgba(198,122,54,.38), transparent 62%), radial-gradient(900px 600px at 98% 4%, rgba(132,78,42,.42), transparent 60%), radial-gradient(1000px 700px at 55% 108%, rgba(255,170,80,.13), transparent 62%), radial-gradient(700px 500px at 30% 55%, rgba(90,52,30,.30), transparent 70%), #0d0a08'
+  dense_section_placement: true
+  max_columns: 3
+  path: coffee
+  sections:
+  - cards:
+    - custom_fields:
+        m: '[[[ const s = entity ? entity.state : ''unavailable''; const TR = {''Off'':''Off'',''Idle'':''Ready'',''Cleaning'':''Rinsing'',''Preparing'':''Heating up'',''Water empty'':''Water tank empty'',''Waste container warning'':''Empty the grounds'',''Error'':''Error'',''Internal Error'':''Internal error'',''unavailable'':''Offline'',''unknown'':''Unknown''}; const NM = {''Espresso'':''espresso'',''2x Espresso'':''2× espresso'',''Coffee'':''coffee'',''2x Coffee'':''2× coffee'',''Cappuccino'':''cappuccino'',''Hot water'':''hot water''}; let t = TR[s]; if (!t) { const b = s.match(/^Brewing (.+)$/); const sel = s.match(/^(.+) selected$/); if (s === ''Making Hot Water'') t = ''Hot water…''; else if (b) t = (NM[b[1]] || b[1]).replace(/^./, x => x.toUpperCase()) + ''…''; else if (sel) t = (NM[sel[1]] || sel[1]).replace(/^./, x => x.toUpperCase()) + '' selected''; else t = s; } const bad = [''Water empty'',''Waste container warning'',''Error'',''Internal Error''].includes(s); const busy = /^Brewing|^Making|Cleaning|Preparing/.test(s); const col = bad ? ''#FF6B6B'' : (busy ? ''#FFB547'' : (s === ''Idle'' ? ''#8BE3B0'' : ''rgba(255,255,255,.45)'')); const num = id => { const x = states[id]; const n = x ? parseFloat(x.state) : NaN; return isNaN(n) ? 0 : Math.round(n); }; const D = [''espresso'',''coffee'',''cappuccino'',''hot_water'']; const DN = {espresso:''espresso'', coffee:''coffee'', cappuccino:''cappuccino'', hot_water:''hot water''}; const today = D.reduce((a, d) => a + num(`sensor.coffee_${d}_today`), 0); const month = D.reduce((a, d) => a + num(`sensor.coffee_${d}_month`), 0); const tot = num(''sensor.coffee_cups_total''); const avg = (month / Math.max(1, new Date().getDate())).toFixed(1); let last = null, lastN = ''''; D.forEach(d => { const x = states[`sensor.coffee_${d}_total`]; if (x && parseFloat(x.state) > 0) { const tt = new Date(x.last_changed).getTime(); if (!last || tt > last) { last = tt; lastN = DN[d]; } } }); let rel = ''''; if (last) { const m = Math.round((Date.now() - last) / 60000); rel = m < 1 ? ''just now'' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; } const pill = (l, v, u) => `<div style=''padding:12px 18px;border-radius:20px;background:rgba(255,255,255,.07);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.11);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);min-width:86px''><div style=''font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.5)''>${l}</div><div style=''font-size:26px;font-weight:500;letter-spacing:-.02em;margin-top:2px;color:#fff''>${v}<span style=''font-size:12px;font-weight:400;color:rgba(255,255,255,.5);margin-left:4px''>${u}</span></div></div>`; return `<div class=''coffee-hero'' style=''position:relative;min-height:300px;padding:30px 34px 28px;display:flex;flex-direction:column;justify-content:space-between;gap:26px;text-align:left''><div><div style=''font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:rgba(255,255,255,.55)''>Philips Series 2300 · LatteGo</div><div style=''display:flex;align-items:center;gap:16px;margin-top:14px''><span style=''width:12px;height:12px;border-radius:50%;background:${col};box-shadow:0 0 18px ${col};flex:0 0 auto;${busy ? ''animation:coffee-pulse 1.4s ease-in-out infinite'' : ''''}''></span><span style=''font-size:clamp(38px,5vw,60px);font-weight:250;letter-spacing:-.045em;line-height:1;color:${bad ? col : ''#fff''}''>${t}</span></div><div style=''font-size:14px;color:rgba(255,255,255,.6);margin-top:12px''>${last ? `Last drink: <b style=''color:#fff;font-weight:500''>${lastN}</b> · ${rel}` : ''No drinks logged yet''}</div></div><div class=''coffee-pills'' style=''display:flex;gap:10px;flex-wrap:wrap''>${pill(''Today'', today, ''cups'')}${pill(''This month'', month, ''cups'')}${pill(''Average'', avg, ''/day'')}${pill(''Total'', tot, ''cups'')}</div></div>`; ]]]'
+        pw:
+          card:
+            template: coffee_power
+            type: custom:button-card
+      entity: sensor.coffee_machine_status
+      grid_options:
+        columns: full
+        rows: auto
+      styles:
+        card:
+        - background: linear-gradient(95deg, rgba(14,10,8,.96) 0%, rgba(14,10,8,.82) 38%, rgba(14,10,8,.25) 72%, rgba(14,10,8,.15) 100%), url('https://images.unsplash.com/photo-1558416165-5fb04b79b0e7?w=1800&auto=format&q=80') 70% 45%/cover no-repeat
+        - position: relative
+        custom_fields:
+          pw:
+          - position: absolute
+          - top: 24px
+          - right: 24px
+      tap_action:
+        action: more-info
+      template: coffee_glass
+      triggers_update: all
+      type: custom:button-card
+      extra_styles: |
+        @keyframes coffee-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.7)}}
+        @keyframes coffee-glow{0%,100%{box-shadow:0 0 0 1px rgba(255,181,71,.55),0 0 18px rgba(255,181,71,.15)}50%{box-shadow:0 0 0 1px rgba(255,181,71,.9),0 0 46px rgba(255,181,71,.4)}}
+        @keyframes coffee-steam{0%{transform:translateY(10px) scaleX(1);opacity:0}25%{opacity:.75}100%{transform:translateY(-34px) scaleX(1.6);opacity:0}}
+        @keyframes coffee-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+        ha-card{animation:coffee-rise .6s cubic-bezier(.2,.8,.2,1) both}
+        @media (max-width: 767px){ .coffee-pills{display:none !important} .coffee-hero{min-height:0 !important;padding:24px 22px 26px !important} }
+    - custom_fields:
+        x2:
+          card:
+            template: coffee_x2
+            type: custom:button-card
+            variables:
+              label: Espresso
+              drink: espresso_2x
+      grid_options:
+        columns: 6
+        rows: auto
+      template: coffee_drink
+      type: custom:button-card
+      variables:
+        brewing:
+        - Brewing Espresso
+        - Brewing 2x Espresso
+        col: '#E0A458'
+        img: https://images.unsplash.com/photo-1664142638093-9a78da96c425?w=720&h=540&fit=crop&crop=focalpoint&fp-z=1&auto=format&q=80&fp-x=0.47&fp-y=0.55
+        k: espresso
+        label: Espresso
+        pos: center
+        selected:
+        - Espresso selected
+        - 2x Espresso selected
+        drink: espresso
+    - custom_fields:
+        x2:
+          card:
+            template: coffee_x2
+            type: custom:button-card
+            variables:
+              label: Coffee
+              drink: coffee_2x
+      grid_options:
+        columns: 6
+        rows: auto
+      template: coffee_drink
+      type: custom:button-card
+      variables:
+        brewing:
+        - Brewing Coffee
+        - Brewing 2x Coffee
+        col: '#B9804F'
+        img: https://images.unsplash.com/photo-1580661869408-55ab23f2ca6e?w=720&h=540&fit=crop&crop=focalpoint&fp-z=1&auto=format&q=80&fp-x=0.53&fp-y=0.48
+        k: coffee
+        label: Coffee
+        pos: center
+        selected:
+        - Coffee selected
+        - 2x Coffee selected
+        drink: coffee
+    - grid_options:
+        columns: 6
+        rows: auto
+      template: coffee_drink
+      type: custom:button-card
+      variables:
+        brewing:
+        - Brewing Cappuccino
+        col: '#EADBC4'
+        img: https://images.unsplash.com/photo-1765878237071-f3d771db660a?w=720&h=540&fit=fill&fill=blur&auto=format&q=80
+        k: cappuccino
+        label: Cappuccino
+        pos: center
+        selected:
+        - Cappuccino selected
+        drink: cappuccino
+    - grid_options:
+        columns: 6
+        rows: auto
+      template: coffee_drink
+      type: custom:button-card
+      variables:
+        brewing:
+        - Making Hot Water
+        col: '#7FB7D9'
+        img: https://images.unsplash.com/photo-1646288401762-632357729f59?w=720&h=540&fit=crop&crop=focalpoint&fp-z=1&auto=format&q=80&fp-x=0.5&fp-y=0.5
+        k: hot_water
+        label: Hot water
+        pos: center
+        selected:
+        - Hot water selected
+        drink: hot_water
+    - custom_fields:
+        h: <div style='text-align:left'><div style='font-size:22px;font-weight:500;letter-spacing:-.02em;color:#fff'>Consumption</div><div style='font-size:12.5px;color:rgba(255,255,255,.5);margin-top:2px'>How many drinks you made, by type</div></div>
+        s:
+          card:
+            cards:
+            - template: coffee_period
+              type: custom:button-card
+              variables:
+                opt: 7 days
+            - template: coffee_period
+              type: custom:button-card
+              variables:
+                opt: 30 days
+            - template: coffee_period
+              type: custom:button-card
+              variables:
+                opt: 12 months
+            - template: coffee_period
+              type: custom:button-card
+              variables:
+                opt: Custom
+            type: horizontal-stack
+      grid_options:
+        columns: full
+        rows: auto
+      styles:
+        custom_fields:
+          h:
+          - justify-self: start
+          s:
+          - justify-self: end
+          - width: min(380px, 62vw)
+        grid:
+        - grid-template-areas: '''h s'''
+        - grid-template-columns: 1fr auto
+        - align-items: center
+        - column-gap: 12px
+        - padding: 20px 22px
+      template: coffee_glass
+      type: custom:button-card
+    - custom_fields:
+        c:
+          card:
+            apex_config:
+              chart:
+                animations:
+                  enabled: true
+                  speed: 700
+                background: transparent
+                fontFamily: Geist, Inter, system-ui
+                foreColor: rgba(255,255,255,.5)
+                height: 290
+                toolbar:
+                  show: false
+              dataLabels:
+                enabled: false
+              fill:
+                gradient:
+                  opacityFrom: 1
+                  opacityTo: 0.78
+                  shade: dark
+                  shadeIntensity: 0.15
+                  type: vertical
+                type: gradient
+              grid:
+                borderColor: rgba(255,255,255,.06)
+                padding:
+                  left: 6
+                  right: 6
+                strokeDashArray: 4
+              legend:
+                fontSize: 12px
+                horizontalAlign: left
+                itemMargin:
+                  horizontal: 10
+                markers:
+                  radius: 12
+                position: top
+                show: true
+              plotOptions:
+                bar:
+                  borderRadius: 6
+                  borderRadiusApplication: end
+                  borderRadiusWhenStacked: last
+                  columnWidth: 56%
+              stroke:
+                width: 0
+              theme:
+                mode: dark
+              tooltip:
+                intersect: false
+                shared: true
+                theme: dark
+                x:
+                  format: dddd, dd MMM
+              xaxis:
+                axisBorder:
+                  show: false
+                axisTicks:
+                  show: false
+                labels:
+                  datetimeFormatter:
+                    day: dd MMM
+                    hour: HH:mm
+                    month: MMM
+                    year: yyyy
+                  datetimeUTC: false
+                  format: dd MMM
+                  hideOverlappingLabels: true
+                tickAmount: 6
+            graph_span: 7d
+            header:
+              show: false
+            series:
+            - color: '#E0A458'
+              entity: sensor.coffee_espresso_total
+              name: Espresso
+              show:
+                legend_value: false
+              statistics:
+                align: start
+                period: day
+                type: change
+              type: column
+            - color: '#B9804F'
+              entity: sensor.coffee_coffee_total
+              name: Coffee
+              show:
+                legend_value: false
+              statistics:
+                align: start
+                period: day
+                type: change
+              type: column
+            - color: '#EADBC4'
+              entity: sensor.coffee_cappuccino_total
+              name: Cappuccino
+              show:
+                legend_value: false
+              statistics:
+                align: start
+                period: day
+                type: change
+              type: column
+            - color: '#7FB7D9'
+              entity: sensor.coffee_hot_water_total
+              name: Hot water
+              show:
+                legend_value: false
+              statistics:
+                align: start
+                period: day
+                type: change
+              type: column
+            span:
+              end: day
+            stacked: true
+            type: custom:apexcharts-card
+            yaxis:
+            - apex_config:
+                forceNiceScale: true
+                tickAmount: 4
+              decimals: 0
+              min: 0
+      grid_options:
+        columns: full
+        rows: auto
+      template: coffee_wrap
+      type: custom:button-card
+      variables:
+        sub: Daily, last 7 days
+        title: Drinks
+      visibility:
+      - condition: state
+        entity: input_select.coffee_stats_period
+        state: 7 days
+    - custom_fields:
+        c:
+          card:
+            apex_config:
+              chart:
+                animations:
+                  enabled: true
+                  speed: 700
+                background: transparent
+                fontFamily: Geist, Inter, system-ui
+                foreColor: rgba(255,255,255,.5)
+                height: 290
+                toolbar:
+                  show: false
+              dataLabels:
+                enabled: false
+              fill:
+                gradient:
+                  opacityFrom: 1
+                  opacityTo: 0.78
+                  shade: dark
+                  shadeIntensity: 0.15
+                  type: vertical
+                type: gradient
+              grid:
+                borderColor: rgba(255,255,255,.06)
+                padding:
+                  left: 6
+                  right: 6
+                strokeDashArray: 4
+              legend:
+                fontSize: 12px
+                horizontalAlign: left
+                itemMargin:
+                  horizontal: 10
+                markers:
+                  radius: 12
+                position: top
+                show: true
+              plotOptions:
+                bar:
+                  borderRadius: 6
+                  borderRadiusApplication: end
+                  borderRadiusWhenStacked: last
+                  columnWidth: 56%
+              stroke:
+                width: 0
+              theme:
+                mode: dark
+              tooltip:
+                intersect: false
+                shared: true
+                theme: dark
+                x:
+                  format: dddd, dd MMM
+              xaxis:
+                axisBorder:
+                  show: false
+                axisTicks:
+                  show: false
+                labels:
+                  datetimeFormatter:
+                    day: dd MMM
+                    hour: HH:mm
+                    month: MMM
+                    year: yyyy
+                  datetimeUTC: false
+                  format: dd MMM
+                  hideOverlappingLabels: true
+                tickAmount: 10
+            graph_span: 30d
+            header:
+              show: false
+            series:
+            - color: '#E0A458'
+              entity: sensor.coffee_espresso_total
+              name: Espresso
+              show:
+                legend_value: false
+              statistics:
+                align: start
+                period: day
+                type: change
+              type: column
+            - color: '#B9804F'
+              entity: sensor.coffee_coffee_total
+              name: Coffee
+              show:
+                legend_value: false
+              statistics:
+                align: start
+                period: day
+                type: change
+              type: column
+            - color: '#EADBC4'
+              entity: sensor.coffee_cappuccino_total
+              name: Cappuccino
+              show:
+                legend_value: false
+              statistics:
+                align: start
+                period: day
+                type: change
+              type: column
+            - color: '#7FB7D9'
+              entity: sensor.coffee_hot_water_total
+              name: Hot water
+              show:
+                legend_value: false
+              statistics:
+                align: start
+                period: day
+                type: change
+              type: column
+            span:
+              end: day
+            stacked: true
+            type: custom:apexcharts-card
+            yaxis:
+            - apex_config:
+                forceNiceScale: true
+                tickAmount: 4
+              decimals: 0
+              min: 0
+      grid_options:
+        columns: full
+        rows: auto
+      template: coffee_wrap
+      type: custom:button-card
+      variables:
+        sub: Daily, last 30 days
+        title: Drinks
+      visibility:
+      - condition: state
+        entity: input_select.coffee_stats_period
+        state: 30 days
+    - custom_fields:
+        c:
+          card:
+            apex_config:
+              chart:
+                animations:
+                  enabled: true
+                  speed: 700
+                background: transparent
+                fontFamily: Geist, Inter, system-ui
+                foreColor: rgba(255,255,255,.5)
+                height: 290
+                toolbar:
+                  show: false
+              dataLabels:
+                enabled: false
+              fill:
+                gradient:
+                  opacityFrom: 1
+                  opacityTo: 0.78
+                  shade: dark
+                  shadeIntensity: 0.15
+                  type: vertical
+                type: gradient
+              grid:
+                borderColor: rgba(255,255,255,.06)
+                padding:
+                  left: 6
+                  right: 6
+                strokeDashArray: 4
+              legend:
+                fontSize: 12px
+                horizontalAlign: left
+                itemMargin:
+                  horizontal: 10
+                markers:
+                  radius: 12
+                position: top
+                show: true
+              plotOptions:
+                bar:
+                  borderRadius: 6
+                  borderRadiusApplication: end
+                  borderRadiusWhenStacked: last
+                  columnWidth: 56%
+              stroke:
+                width: 0
+              theme:
+                mode: dark
+              tooltip:
+                intersect: false
+                shared: true
+                theme: dark
+                x:
+                  format: MMMM yyyy
+              xaxis:
+                axisBorder:
+                  show: false
+                axisTicks:
+                  show: false
+                labels:
+                  datetimeFormatter:
+                    day: dd MMM
+                    hour: HH:mm
+                    month: MMM
+                    year: yyyy
+                  datetimeUTC: false
+                  format: MMM
+                  hideOverlappingLabels: true
+                tickAmount: 11
+            graph_span: 365d
+            header:
+              show: false
+            series:
+            - color: '#E0A458'
+              entity: sensor.coffee_espresso_total
+              name: Espresso
+              show:
+                legend_value: false
+              statistics:
+                align: start
+                period: month
+                type: change
+              type: column
+            - color: '#B9804F'
+              entity: sensor.coffee_coffee_total
+              name: Coffee
+              show:
+                legend_value: false
+              statistics:
+                align: start
+                period: month
+                type: change
+              type: column
+            - color: '#EADBC4'
+              entity: sensor.coffee_cappuccino_total
+              name: Cappuccino
+              show:
+                legend_value: false
+              statistics:
+                align: start
+                period: month
+                type: change
+              type: column
+            - color: '#7FB7D9'
+              entity: sensor.coffee_hot_water_total
+              name: Hot water
+              show:
+                legend_value: false
+              statistics:
+                align: start
+                period: month
+                type: change
+              type: column
+            span:
+              end: month
+            stacked: true
+            type: custom:apexcharts-card
+            yaxis:
+            - apex_config:
+                forceNiceScale: true
+                tickAmount: 4
+              decimals: 0
+              min: 0
+      grid_options:
+        columns: full
+        rows: auto
+      template: coffee_wrap
+      type: custom:button-card
+      variables:
+        sub: Monthly, last 12 months
+        title: Drinks
+      visibility:
+      - condition: state
+        entity: input_select.coffee_stats_period
+        state: 12 months
+    - custom_fields:
+        c:
+          card:
+            cards:
+            - type: energy-date-selection
+            - cards:
+              - entity: sensor.coffee_espresso_total
+                name: Espresso
+                period: energy_date_selection
+                stat_type: change
+                type: statistic
+              - entity: sensor.coffee_coffee_total
+                name: Coffee
+                period: energy_date_selection
+                stat_type: change
+                type: statistic
+              - entity: sensor.coffee_cappuccino_total
+                name: Cappuccino
+                period: energy_date_selection
+                stat_type: change
+                type: statistic
+              - entity: sensor.coffee_hot_water_total
+                name: Hot water
+                period: energy_date_selection
+                stat_type: change
+                type: statistic
+              columns: 4
+              square: false
+              type: grid
+            - chart_type: bar-stack
+              energy_date_selection: true
+              entities:
+              - color: '#E0A458'
+                entity: sensor.coffee_espresso_total
+                name: Espresso
+              - color: '#B9804F'
+                entity: sensor.coffee_coffee_total
+                name: Coffee
+              - color: '#EADBC4'
+                entity: sensor.coffee_cappuccino_total
+                name: Cappuccino
+              - color: '#7FB7D9'
+                entity: sensor.coffee_hot_water_total
+                name: Hot water
+              hide_legend: false
+              stat_types:
+              - change
+              type: statistics-graph
+            type: vertical-stack
+      grid_options:
+        columns: full
+        rows: auto
+      template: coffee_wrap
+      type: custom:button-card
+      variables:
+        sub: Pick a day, week, month, year or any range
+        title: Custom range
+      visibility:
+      - condition: state
+        entity: input_select.coffee_stats_period
+        state: Custom
+    - custom_fields:
+        c:
+          card:
+            apex_config:
+              chart:
+                animations:
+                  enabled: true
+                  speed: 800
+                background: transparent
+                fontFamily: Geist, Inter, system-ui
+                foreColor: rgba(255,255,255,.55)
+                height: 270
+              dataLabels:
+                dropShadow:
+                  enabled: false
+                enabled: true
+                formatter: EVAL:function(v){return Math.round(v)+"%"}
+                style:
+                  colors:
+                  - '#1d1307'
+                  fontSize: 11px
+                  fontWeight: 600
+              legend:
+                fontSize: 12.5px
+                itemMargin:
+                  horizontal: 10
+                  vertical: 4
+                markers:
+                  radius: 12
+                position: bottom
+              plotOptions:
+                pie:
+                  donut:
+                    labels:
+                      show: true
+                      total:
+                        color: rgba(255,255,255,.55)
+                        fontSize: 12px
+                        label: cups
+                        show: true
+                      value:
+                        color: '#fff'
+                        fontSize: 30px
+                        fontWeight: 300
+                    size: 72%
+              stroke:
+                width: 0
+              theme:
+                mode: dark
+              tooltip:
+                theme: dark
+            chart_type: donut
+            header:
+              show: false
+            series:
+            - color: '#E0A458'
+              entity: sensor.coffee_espresso_month
+              name: Espresso
+              show:
+                legend_value: false
+            - color: '#B9804F'
+              entity: sensor.coffee_coffee_month
+              name: Coffee
+              show:
+                legend_value: false
+            - color: '#EADBC4'
+              entity: sensor.coffee_cappuccino_month
+              name: Cappuccino
+              show:
+                legend_value: false
+            - color: '#7FB7D9'
+              entity: sensor.coffee_hot_water_month
+              name: Hot water
+              show:
+                legend_value: false
+            type: custom:apexcharts-card
+      grid_options:
+        columns: 12
+        rows: auto
+      template: coffee_wrap
+      type: custom:button-card
+      variables:
+        sub: What you drink most this month
+        title: This month's mix
+      visibility:
+      - condition: state
+        entity: input_select.coffee_stats_period
+        state_not: Custom
+    - custom_fields:
+        m: '[[[ const num = id => { const x = states[id]; const n = x ? parseFloat(x.state) : NaN; return isNaN(n) ? 0 : Math.round(n); }; const D = {espresso:[''Espresso'',''#E0A458''], coffee:[''Coffee'',''#B9804F''], cappuccino:[''Cappuccino'',''#EADBC4''], hot_water:[''Hot water'',''#7FB7D9'']}; const L = Object.keys(D).map(k => [k, num(`sensor.coffee_${k}_month`), num(`sensor.coffee_${k}_today`)]); const tot = L.reduce((a, x) => a + x[1], 0); const fav = [...L].sort((a, b) => b[1] - a[1])[0]; const dom = new Date().getDate(); const avg = tot / Math.max(1, dom); const dim = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate(); const proj = Math.round(avg * dim); const today = L.reduce((a, x) => a + x[2], 0); const row = (l, v, s) => `<div style=''display:flex;justify-content:space-between;align-items:baseline;padding:11px 0;border-top:1px solid rgba(255,255,255,.06)''><span style=''font-size:12.5px;color:rgba(255,255,255,.55)''>${l}</span><span style=''font-size:18px;font-weight:500;color:#fff;letter-spacing:-.01em''>${v}<span style=''font-size:11.5px;color:rgba(255,255,255,.45);font-weight:400;margin-left:4px''>${s}</span></span></div>`; return `<div style=''text-align:left;padding:6px 8px 8px''><div style=''font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.5)''>Favorite this month</div><div style=''display:flex;align-items:center;gap:10px;margin:6px 0 14px''><span style=''width:10px;height:10px;border-radius:50%;background:${tot ? D[fav[0]][1] : ''rgba(255,255,255,.3)''};box-shadow:0 0 14px ${tot ? D[fav[0]][1] : ''transparent''}''></span><span style=''font-size:30px;font-weight:300;letter-spacing:-.035em;color:#fff''>${tot ? D[fav[0]][0] : ''—''}</span><span style=''font-size:13px;color:rgba(255,255,255,.5)''>${tot ? Math.round(fav[1] / tot * 100) + ''%'' : ''''}</span></div>${row(''Daily average'', avg.toFixed(1), ''cups/day'')}${row(''Month-end forecast'', proj, ''cups'')}${row(''Today vs. average'', (today >= avg ? ''+'' : '''') + (today - avg).toFixed(1), ''cups'')}</div>`; ]]]'
+      entity: sensor.coffee_cups_total
+      grid_options:
+        columns: 12
+        rows: auto
+      styles:
+        grid:
+        - padding: 18px 18px 12px
+      template: coffee_glass
+      triggers_update: all
+      type: custom:button-card
+      visibility:
+      - condition: state
+        entity: input_select.coffee_stats_period
+        state_not: Custom
+    column_span: 2
+    type: grid
+  - cards:
+    - custom_fields:
+        m: '[[[ const esm = (v) => { const num = id => { const s = states[id]; const n = s ? parseFloat(s.state) : NaN; return isNaN(n) ? 0 : n; }; const u = states[`input_datetime.coffee_${v.task}_last`]; const k = states[`input_number.coffee_${v.task}_cups`]; const set = !!u && u.attributes.year >= 2020; const days = set ? (Date.now() - u.attributes.timestamp * 1000) / 86400000 : NaN; const snap = k ? (parseFloat(k.state) || 0) : 0; const since = Math.max(0, Math.round((v.task === ''lattego'' ? num(''counter.coffee_cappuccino'') : num(''sensor.coffee_cups_total'')) - snap)); let interval = v.interval || 0; const cups_limit = v.cups_limit || 0; if (v.task === ''grease'') { const month = [''espresso'',''coffee'',''cappuccino'',''hot_water''].reduce((a, t) => a + num(`sensor.coffee_${t}_month`), 0); interval = month / Math.max(1, new Date().getDate()) > 10 ? 30 : 60; } const G = ''#8BE3B0'', A = ''#FFB547'', R = ''#FF6B6B'', M = ''rgba(255,255,255,.45)''; const o = {set, since, interval, cups_limit, pct: 0, c: M, st: ''not logged'', short: ''not logged'', ok: false, left: Infinity}; if (!set) return o; const d = Math.floor(days); o.ago = d < 1 ? ''today'' : (d === 1 ? ''yesterday'' : `${d} days ago`); if (v.task === ''lattego'') { o.pct = since > 0 ? 100 : 6; o.c = since > 0 ? A : G; o.st = since > 0 ? ''needs cleaning'' : ''clean''; o.short = since > 0 ? `${since} cappuccino` : ''clean''; o.ok = since === 0; o.left = since > 0 ? 0 : 99; return o; } if (interval > 0 || cups_limit > 0) { const r = Math.max(interval > 0 ? days / interval : 0, cups_limit > 0 ? since / cups_limit : 0); o.r = r; o.pct = Math.min(100, Math.max(4, r * 100)); o.c = r >= 1 ? R : (r >= .8 ? A : G); o.ok = r < .8; const ld = interval > 0 ? interval - days : Infinity; const lc = cups_limit > 0 ? cups_limit - since : Infinity; o.left = Math.min(ld, lc / Math.max(1, since / Math.max(days, 1))); if (r >= 1) { o.st = ''overdue''; o.short = ''overdue''; } else { const L = Math.ceil(ld); o.st = o.c === A ? ''soon'' : ''ok''; o.short = isFinite(ld) ? (L <= 1 ? ''tomorrow'' : `in ${L} days`) : `${lc} cups`; } return o; } o.pct = 0; o.c = M; o.st = ''on light''; o.short = ''when the light is on''; o.ok = true; o.left = 999; return o; }; const L = variables.tasks.map(t => [t, esm(t)]); const sch = L.filter(x => x[1].set && typeof x[1].r === ''number''); const unreg = L.filter(x => !x[1].set).length; const nxt = [...sch].sort((a, b) => b[1].r - a[1].r)[0]; const rem = nxt ? Math.max(0, 1 - nxt[1].r) : 0; const pct = Math.round(rem * 100); const c = !nxt ? ''rgba(255,255,255,.45)'' : (rem <= 0 ? ''#FF6B6B'' : (rem <= .2 ? ''#FFB547'' : ''#8BE3B0'')); const r = 42, C = 2 * Math.PI * r, dash = (nxt ? Math.max(2, pct) : 0) / 100 * C; let msg; if (!nxt) msg = ''Tap each task once you do it to start tracking.''; else if (rem <= 0) msg = `Due now: <b style=''color:#fff''>${nxt[0].label}</b>`; else msg = `Next: <b style=''color:#fff''>${nxt[0].label}</b> · ${nxt[1].short}`; return `<div style=''display:flex;align-items:center;gap:18px;text-align:left''><div style=''position:relative;width:104px;height:104px;flex:0 0 auto;display:grid;place-items:center''><svg width=''104'' height=''104'' viewBox=''0 0 104 104'' style=''position:absolute;inset:0''><circle cx=''52'' cy=''52'' r=''${r}'' fill=''none'' stroke=''rgba(255,255,255,.07)'' stroke-width=''8''/><circle cx=''52'' cy=''52'' r=''${r}'' fill=''none'' stroke=''${c}'' stroke-width=''8'' stroke-linecap=''round'' stroke-dasharray=''${dash} ${C}'' transform=''rotate(-90 52 52)'' style=''filter:drop-shadow(0 0 10px ${c}99);transition:stroke-dasharray .8s''/></svg><div style=''text-align:center''><div style=''font-size:28px;font-weight:300;letter-spacing:-.04em;color:#fff;line-height:1''>${nxt ? pct + ''%'' : ''—''}</div><div style=''font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.45);margin-top:3px''>left</div></div></div><div style=''min-width:0''><div style=''font-size:22px;font-weight:500;letter-spacing:-.02em;color:#fff''>Maintenance</div><div style=''font-size:12.5px;color:rgba(255,255,255,.6);margin-top:5px;line-height:1.45''>${msg}</div><div style=''font-size:11.5px;color:rgba(255,255,255,.4);margin-top:6px''>Time left until the next service${unreg ? ` · ${unreg} not logged` : ''''}</div></div></div>`; ]]]'
+      entity: sensor.coffee_cups_total
+      grid_options:
+        columns: full
+        rows: auto
+      styles:
+        grid:
+        - padding: 20px
+      template: coffee_glass
+      triggers_update: all
+      type: custom:button-card
+      variables:
+        tasks:
+        - label: Brew group grease
+          task: grease
+          interval: 60
+        - cups_limit: 600
+          label: AquaClean filter
+          task: aquaclean
+          interval: 90
+        - label: Descaling
+          task: descale
+          interval: 0
+    - grid_options:
+        columns: 6
+        rows: auto
+      template: coffee_task
+      type: custom:button-card
+      variables:
+        icon: mdi:oil
+        label: Brew group grease
+        rule: 'Philips: grease the brew group every 2 months; monthly above 10 cups/day.'
+        task: grease
+        interval: 60
+    - grid_options:
+        columns: 6
+        rows: auto
+      template: coffee_task
+      type: custom:button-card
+      variables:
+        cups_limit: 600
+        icon: mdi:filter
+        label: AquaClean filter
+        rule: 'Philips: replace when the light comes on (95 l) or at least every 3 months (~600 cups per filter).'
+        task: aquaclean
+        interval: 90
+    - grid_options:
+        columns: 6
+        rows: auto
+      template: coffee_task
+      type: custom:button-card
+      variables:
+        icon: mdi:water-alert
+        label: Descaling
+        rule: 'Philips: run descaling when the Calc/Clean light comes on (~30 min). With AquaClean replaced on time, up to 5,000 cups without descaling.'
+        task: descale
+        interval: 0
+    - custom_fields:
+        m: <div style='text-align:left;font-size:12px;line-height:1.5;color:rgba(255,255,255,.62)'><div style='font-size:13.5px;font-weight:600;color:#FFB547;margin-bottom:6px'>How it works</div>Tap a task once you've done it. The ring fills up as days and cups add up, following Philips' guidance for the 2300 series.</div>
+      grid_options:
+        columns: 6
+        rows: auto
+      styles:
+        card:
+        - background: linear-gradient(145deg, rgba(255,181,71,.10), rgba(255,181,71,.03))
+        - border: 1px dashed rgba(255,181,71,.3)
+        - border-radius: 24px
+        grid:
+        - padding: 16px
+      template: coffee_glass
+      type: custom:button-card
+    column_span: 1
+    type: grid
+  title: Coffee
+  type: sections

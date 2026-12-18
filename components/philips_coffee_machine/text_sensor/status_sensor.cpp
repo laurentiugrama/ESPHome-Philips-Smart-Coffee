@@ -118,7 +118,7 @@ namespace esphome
                 // Steam selected
                 if (data[3] == led_off && data[4] == led_off && data[5] == led_off && (data[6] == led_on || data[6] == led_third))
                 {
-#ifdef PHILIPS_EP2235
+#if defined(PHILIPS_EP2235) || defined(PHILIPS_EP2333)
                     if (is_play_pause_blinking)
                     {
                         if (data[9] == led_second)

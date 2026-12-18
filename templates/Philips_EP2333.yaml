@@ -1,0 +1,196 @@
+# Philips Series 2300 (EP2333 / EP2339, LatteGo): espresso, coffee, hot water, cappuccino.
+# Board: Wemos D1 Mini (ESP8266). Keep your API key and Wi-Fi credentials in secrets.yaml.
+# The 2x buttons compare the status text, so they need language en-US.
+substitutions:
+  name: "philips-coffee-machine"
+  friendly_name: "Coffee Machine"
+
+esphome:
+  name: "${name}"
+  friendly_name: "${friendly_name}"
+  name_add_mac_suffix: true
+
+  project:
+    name: laurentiugrama.ESPHome-Philips-Smart-Coffee
+    version: "1.0"
+
+esp8266:
+  board: d1_mini
+
+dashboard_import:
+  package_import_url: github://laurentiugrama/ESPHome-Philips-Smart-Coffee/templates/Philips_EP2333.yaml@ep2333
+
+logger:
+  baud_rate: 0 # UART0 (GPIO1/GPIO3) is used for the mainboard
+
+api:
+
+ota:
+  - platform: esphome
+
+wifi:
+  ap:
+
+captive_portal:
+
+external_components:
+  - source: github://laurentiugrama/ESPHome-Philips-Smart-Coffee@ep2333
+
+uart:
+  # UART connected to the mainboard
+  - tx_pin: GPIO1
+    rx_pin: GPIO3
+    baud_rate: 115200
+    id: uart_mainboard
+
+  # UART connected to the display
+  - tx_pin: GPIO15
+    rx_pin: GPIO13
+    baud_rate: 115200
+    id: uart_display
+
+philips_coffee_machine:
+  display_uart: uart_display
+  mainboard_uart: uart_mainboard
+  power_pin: GPIO12
+  id: coffee_machine
+  model: EP_2333
+  language: en-US
+
+text_sensor:
+  - platform: philips_coffee_machine
+    controller_id: coffee_machine
+    id: status
+    name: "Status"
+
+switch:
+  - platform: philips_coffee_machine
+    controller_id: coffee_machine
+    name: "Power"
+    icon: mdi:coffee-maker
+
+  - platform: philips_coffee_machine
+    controller_id: coffee_machine
+    name: "Power (no clean)"
+    icon: mdi:coffee-maker-outline
+    clean: false
+
+button:
+  - platform: philips_coffee_machine
+    controller_id: coffee_machine
+    id: select_coffee
+    action: SELECT_COFFEE
+    name: "Select Coffee"
+    icon: mdi:coffee-outline
+
+  - platform: philips_coffee_machine
+    controller_id: coffee_machine
+    id: select_espresso
+    action: SELECT_ESPRESSO
+    name: "Select Espresso"
+    icon: mdi:coffee-outline
+
+  - platform: philips_coffee_machine
+    controller_id: coffee_machine
+    action: SELECT_CAPPUCCINO
+    name: "Select Cappuccino"
+    icon: mdi:coffee-outline
+
+  - platform: philips_coffee_machine
+    controller_id: coffee_machine
+    action: SELECT_HOT_WATER
+    name: "Select Hot Water"
+    icon: mdi:tea
+
+  # Double: the machine switches to 2x when the drink button is pressed again while the drink is selected
+  - platform: template
+    name: "Select Coffee 2x"
+    icon: mdi:coffee
+    on_press:
+      - if:
+          condition:
+            lambda: 'return id(status).state != "2x Coffee selected";'
+          then:
+            - if:
+                condition:
+                  lambda: 'return id(status).state != "Coffee selected";'
+                then:
+                  - button.press: select_coffee
+                  - wait_until:
+                      condition:
+                        lambda: 'return id(status).state == "Coffee selected";'
+                      timeout: 3s
+            - button.press: select_coffee
+
+  - platform: template
+    name: "Select Espresso 2x"
+    icon: mdi:coffee
+    on_press:
+      - if:
+          condition:
+            lambda: 'return id(status).state != "2x Espresso selected";'
+          then:
+            - if:
+                condition:
+                  lambda: 'return id(status).state != "Espresso selected";'
+                then:
+                  - button.press: select_espresso
+                  - wait_until:
+                      condition:
+                        lambda: 'return id(status).state == "Espresso selected";'
+                      timeout: 3s
+            - button.press: select_espresso
+
+  - platform: philips_coffee_machine
+    controller_id: coffee_machine
+    action: MAKE_COFFEE
+    name: "Make Coffee"
+    icon: mdi:coffee
+
+  - platform: philips_coffee_machine
+    controller_id: coffee_machine
+    action: MAKE_ESPRESSO
+    name: "Make Espresso"
+    icon: mdi:coffee
+
+  - platform: philips_coffee_machine
+    controller_id: coffee_machine
+    action: MAKE_CAPPUCCINO
+    name: "Make Cappuccino"
+    icon: mdi:coffee
+
+  - platform: philips_coffee_machine
+    controller_id: coffee_machine
+    action: PLAY_PAUSE
+    name: "Play-Pause"
+    icon: mdi:play-pause
+
+# Settings apply to single and double (2x) drinks of their source
+number:
+  - platform: philips_coffee_machine
+    type: bean
+    name: "Coffee beans"
+    controller_id: coffee_machine
+    status_sensor_id: status
+    source: COFFEE
+
+  - platform: philips_coffee_machine
+    type: size
+    name: "Coffee size"
+    controller_id: coffee_machine
+    status_sensor_id: status
+    source: COFFEE
+
+  - platform: philips_coffee_machine
+    type: bean
+    name: "Espresso beans"
+    controller_id: coffee_machine
+    status_sensor_id: status
+    source: ESPRESSO
+
+  - platform: philips_coffee_machine
+    type: size
+    name: "Espresso size"
+    controller_id: coffee_machine
+    status_sensor_id: status
+    source: ESPRESSO
