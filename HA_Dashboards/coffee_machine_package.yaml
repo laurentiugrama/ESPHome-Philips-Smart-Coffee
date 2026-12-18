@@ -1,0 +1,458 @@
+# =====================================================================
+#  Philips coffee machine dashboard: backend package
+#  For the "Smart Coffee" ESP8266 board / ESPHome component
+#  (Philips Series 2200 / 2300 / 3200, e.g. EP2220, EP2333)
+#
+#  1. Save this file as  /config/packages/coffee_machine.yaml
+#     and make sure packages are enabled in configuration.yaml:
+#         homeassistant:
+#           packages: !include_dir_named packages
+#  2. Find & replace  coffee_machine_  with the prefix of YOUR ESPHome
+#     entities (e.g. if your status sensor is sensor.kitchen_coffee_status,
+#     replace coffee_machine_ with kitchen_coffee_).
+#     Entities used from the board:
+#       sensor.coffee_machine_status
+#       switch.coffee_machine_power            (normal power, rinses on off)
+#       switch.coffee_machine_power_no_clean   (power switch with clean: false)
+#       button.coffee_machine_select_espresso / _espresso_2x
+#       button.coffee_machine_select_coffee   / _coffee_2x
+#       button.coffee_machine_select_cappuccino
+#       button.coffee_machine_select_hot_water
+#       button.coffee_machine_play_pause
+#  3. Optional: replace persistent_notification.create in the scripts
+#     with your phone, e.g. notify.mobile_app_<your_phone>.
+#  4. Restart Home Assistant (or run Check configuration first).
+# =====================================================================
+
+# ---------- drink counters (one cup per drink, 2x counts as 2) ----------
+counter:
+  coffee_espresso:
+    name: Coffee espresso
+    icon: mdi:coffee
+    initial: 0
+    step: 1
+    minimum: 0
+    restore: true
+  coffee_coffee:
+    name: Coffee coffee
+    icon: mdi:coffee-outline
+    initial: 0
+    step: 1
+    minimum: 0
+    restore: true
+  coffee_cappuccino:
+    name: Coffee cappuccino
+    icon: mdi:coffee-maker
+    initial: 0
+    step: 1
+    minimum: 0
+    restore: true
+  coffee_hot_water:
+    name: Coffee hot water
+    icon: mdi:kettle-steam
+    initial: 0
+    step: 1
+    minimum: 0
+    restore: true
+
+# ---------- long-term statistics (total_increasing) ----------
+template:
+  - sensor:
+      - name: Coffee espresso total
+        unique_id: coffee_espresso_total
+        state: "{{ states('counter.coffee_espresso') | int(0) }}"
+        unit_of_measurement: cups
+        state_class: total_increasing
+        icon: mdi:coffee
+      - name: Coffee coffee total
+        unique_id: coffee_coffee_total
+        state: "{{ states('counter.coffee_coffee') | int(0) }}"
+        unit_of_measurement: cups
+        state_class: total_increasing
+        icon: mdi:coffee-outline
+      - name: Coffee cappuccino total
+        unique_id: coffee_cappuccino_total
+        state: "{{ states('counter.coffee_cappuccino') | int(0) }}"
+        unit_of_measurement: cups
+        state_class: total_increasing
+        icon: mdi:coffee-maker
+      - name: Coffee hot water total
+        unique_id: coffee_hot_water_total
+        state: "{{ states('counter.coffee_hot_water') | int(0) }}"
+        unit_of_measurement: cups
+        state_class: total_increasing
+        icon: mdi:kettle-steam
+      - name: Coffee cups total
+        unique_id: coffee_cups_total
+        state: >-
+          {{ ['counter.coffee_espresso', 'counter.coffee_coffee',
+              'counter.coffee_cappuccino', 'counter.coffee_hot_water']
+             | map('states') | map('int', 0) | sum }}
+        unit_of_measurement: cups
+        state_class: total_increasing
+        icon: mdi:coffee
+
+# ---------- today / this month per drink ----------
+utility_meter:
+  coffee_espresso_today:
+    name: Coffee espresso today
+    source: sensor.coffee_espresso_total
+    cycle: daily
+    periodically_resetting: false
+    always_available: true
+  coffee_coffee_today:
+    name: Coffee coffee today
+    source: sensor.coffee_coffee_total
+    cycle: daily
+    periodically_resetting: false
+    always_available: true
+  coffee_cappuccino_today:
+    name: Coffee cappuccino today
+    source: sensor.coffee_cappuccino_total
+    cycle: daily
+    periodically_resetting: false
+    always_available: true
+  coffee_hot_water_today:
+    name: Coffee hot water today
+    source: sensor.coffee_hot_water_total
+    cycle: daily
+    periodically_resetting: false
+    always_available: true
+  coffee_espresso_month:
+    name: Coffee espresso month
+    source: sensor.coffee_espresso_total
+    cycle: monthly
+    periodically_resetting: false
+    always_available: true
+  coffee_coffee_month:
+    name: Coffee coffee month
+    source: sensor.coffee_coffee_total
+    cycle: monthly
+    periodically_resetting: false
+    always_available: true
+  coffee_cappuccino_month:
+    name: Coffee cappuccino month
+    source: sensor.coffee_cappuccino_total
+    cycle: monthly
+    periodically_resetting: false
+    always_available: true
+  coffee_hot_water_month:
+    name: Coffee hot water month
+    source: sensor.coffee_hot_water_total
+    cycle: monthly
+    periodically_resetting: false
+    always_available: true
+
+# ---------- maintenance: when it was last done + cup count at that time ----------
+input_datetime:
+  coffee_grease_last:
+    name: Coffee brew group grease last done
+    has_date: true
+    has_time: true
+    icon: mdi:oil
+  coffee_aquaclean_last:
+    name: Coffee AquaClean last replaced
+    has_date: true
+    has_time: true
+    icon: mdi:filter
+  coffee_descale_last:
+    name: Coffee descaling last done
+    has_date: true
+    has_time: true
+    icon: mdi:water-alert
+
+input_number:
+  coffee_grease_cups:
+    name: Coffee cups at last grease
+    min: 0
+    max: 100000
+    step: 1
+    mode: box
+    unit_of_measurement: cups
+  coffee_aquaclean_cups:
+    name: Coffee cups at last AquaClean
+    min: 0
+    max: 100000
+    step: 1
+    mode: box
+    unit_of_measurement: cups
+  coffee_descale_cups:
+    name: Coffee cups at last descaling
+    min: 0
+    max: 100000
+    step: 1
+    mode: box
+    unit_of_measurement: cups
+
+# ---------- period switch on the dashboard ----------
+input_select:
+  coffee_stats_period:
+    name: Coffee stats period
+    icon: mdi:calendar-range
+    options:
+      - 7 days
+      - 30 days
+      - 12 months
+      - Custom
+    initial: 7 days
+
+# ---------- count every drink (made from HA or from the machine's buttons) ----------
+automation:
+  - id: coffee_count_drinks
+    alias: "Coffee: count drinks"
+    description: >-
+      Counts each drink once (2x = 2 cups). Ignores reconnects
+      (unavailable -> Brewing) and the machine resuming the same drink within
+      5 minutes after Water empty / Waste container / Error.
+    mode: queued
+    max: 10
+    triggers:
+      - trigger: state
+        entity_id: sensor.coffee_machine_status
+        to: Brewing Espresso
+        not_from: [unavailable, unknown]
+        id: espresso
+      - trigger: state
+        entity_id: sensor.coffee_machine_status
+        to: Brewing 2x Espresso
+        not_from: [unavailable, unknown]
+        id: espresso_2x
+      - trigger: state
+        entity_id: sensor.coffee_machine_status
+        to: Brewing Coffee
+        not_from: [unavailable, unknown]
+        id: coffee
+      - trigger: state
+        entity_id: sensor.coffee_machine_status
+        to: Brewing 2x Coffee
+        not_from: [unavailable, unknown]
+        id: coffee_2x
+      - trigger: state
+        entity_id: sensor.coffee_machine_status
+        to: Brewing Cappuccino
+        not_from: [unavailable, unknown]
+        id: cappuccino
+      - trigger: state
+        entity_id: sensor.coffee_machine_status
+        to: Making Hot Water
+        not_from: [unavailable, unknown]
+        id: hot_water
+    actions:
+      - variables:
+          target: >-
+            {{ {'espresso': 'counter.coffee_espresso', 'espresso_2x': 'counter.coffee_espresso',
+                'coffee': 'counter.coffee_coffee', 'coffee_2x': 'counter.coffee_coffee',
+                'cappuccino': 'counter.coffee_cappuccino',
+                'hot_water': 'counter.coffee_hot_water'}[trigger.id] }}
+          cups: "{{ 2 if trigger.id.endswith('_2x') else 1 }}"
+      - condition: not
+        conditions:
+          - condition: template
+            value_template: >-
+              {{ trigger.from_state.state in ['Water empty', 'Waste container warning', 'Error', 'Internal Error']
+                 and (now() - states[target].last_changed).total_seconds() < 300 }}
+      - repeat:
+          count: "{{ cups }}"
+          sequence:
+            - action: counter.increment
+              target:
+                entity_id: "{{ target }}"
+
+# ---------- scripts used by the dashboard ----------
+script:
+  coffee_brew:
+    alias: "Coffee: brew a drink"
+    description: >-
+      Turns the machine on without rinsing if it is off, waits for Idle,
+      selects the drink and presses start. Stops with a notification if the
+      machine is offline, does not reach Idle or does not confirm the selection.
+    icon: mdi:coffee-maker
+    mode: single
+    max_exceeded: silent
+    fields:
+      drink:
+        name: Drink
+        required: true
+        selector:
+          select:
+            options: [espresso, espresso_2x, coffee, coffee_2x, cappuccino, hot_water]
+    sequence:
+      - variables:
+          label: >-
+            {{ {'espresso': 'Espresso', 'espresso_2x': '2x Espresso', 'coffee': 'Coffee',
+                'coffee_2x': '2x Coffee', 'cappuccino': 'Cappuccino', 'hot_water': 'Hot water'}[drink] }}
+          selected: >-
+            {{ {'espresso': 'Espresso selected', 'espresso_2x': '2x Espresso selected',
+                'coffee': 'Coffee selected', 'coffee_2x': '2x Coffee selected',
+                'cappuccino': 'Cappuccino selected', 'hot_water': 'Hot water selected'}[drink] }}
+          brewing: >-
+            {{ {'espresso': 'Brewing Espresso', 'espresso_2x': 'Brewing 2x Espresso',
+                'coffee': 'Brewing Coffee', 'coffee_2x': 'Brewing 2x Coffee',
+                'cappuccino': 'Brewing Cappuccino', 'hot_water': 'Making Hot Water'}[drink] }}
+          button: >-
+            {{ {'espresso': 'button.coffee_machine_select_espresso',
+                'espresso_2x': 'button.coffee_machine_select_espresso_2x',
+                'coffee': 'button.coffee_machine_select_coffee',
+                'coffee_2x': 'button.coffee_machine_select_coffee_2x',
+                'cappuccino': 'button.coffee_machine_select_cappuccino',
+                'hot_water': 'button.coffee_machine_select_hot_water'}[drink] }}
+      - if:
+          - condition: state
+            entity_id: sensor.coffee_machine_status
+            state: [unavailable, unknown]
+        then:
+          - action: persistent_notification.create
+            data:
+              title: Coffee machine
+              message: "Not making {{ label }}: the machine is offline."
+          - stop: Machine offline
+            error: true
+      - if:
+          - condition: state
+            entity_id: sensor.coffee_machine_status
+            state: "Off"
+        then:
+          - action: switch.turn_on
+            target:
+              entity_id: switch.coffee_machine_power_no_clean
+          - wait_template: >-
+              {{ states('sensor.coffee_machine_status') in
+                 ['Idle', 'Cleaning', 'Water empty', 'Waste container warning', 'Error', 'Internal Error'] }}
+            timeout:
+              minutes: 4
+      - if:
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: sensor.coffee_machine_status
+                state: Idle
+        then:
+          - action: persistent_notification.create
+            data:
+              title: Coffee machine
+              message: "Not making {{ label }}: the machine is '{{ states('sensor.coffee_machine_status') }}'."
+          - stop: Machine not ready
+            error: true
+      - delay:
+          seconds: 3
+      - action: button.press
+        target:
+          entity_id: "{{ button }}"
+      - wait_template: "{{ is_state('sensor.coffee_machine_status', selected) }}"
+        timeout:
+          seconds: 45
+        continue_on_timeout: true
+      - if:
+          - condition: template
+            value_template: "{{ not wait.completed }}"
+        then:
+          - action: persistent_notification.create
+            data:
+              title: Coffee machine
+              message: "The machine did not confirm {{ label }} (status: {{ states('sensor.coffee_machine_status') }})."
+          - stop: Drink not selected
+            error: true
+      - action: button.press
+        target:
+          entity_id: button.coffee_machine_play_pause
+      - wait_template: "{{ is_state('sensor.coffee_machine_status', brewing) }}"
+        timeout:
+          seconds: 20
+      - if:
+          - condition: template
+            value_template: "{{ not wait.completed }}"
+        then:
+          - action: persistent_notification.create
+            data:
+              title: Coffee machine
+              message: "Start pressed for {{ label }}, but the machine is '{{ states('sensor.coffee_machine_status') }}'."
+
+  coffee_brew_start:
+    alias: "Coffee: start a drink (dashboard)"
+    description: >-
+      Called by the dashboard. Refuses if a drink is already being made,
+      otherwise starts script.coffee_brew without waiting, so the tap responds instantly.
+    icon: mdi:coffee-to-go
+    mode: single
+    max_exceeded: silent
+    fields:
+      drink:
+        name: Drink
+        required: true
+        selector:
+          select:
+            options: [espresso, espresso_2x, coffee, coffee_2x, cappuccino, hot_water]
+    sequence:
+      - if:
+          - condition: state
+            entity_id: script.coffee_brew
+            state: "on"
+        then:
+          - action: persistent_notification.create
+            data:
+              title: Coffee machine
+              message: The machine is already making a drink. Try again when it's done.
+          - stop: Busy
+      - action: script.turn_on
+        target:
+          entity_id: script.coffee_brew
+        data:
+          variables:
+            drink: "{{ drink }}"
+
+  coffee_power_toggle:
+    alias: "Coffee: power on / off (dashboard)"
+    description: Off -> power on without rinsing. Otherwise -> normal power off (with the usual rinse).
+    icon: mdi:power
+    mode: single
+    max_exceeded: silent
+    sequence:
+      - choose:
+          - conditions:
+              - condition: state
+                entity_id: sensor.coffee_machine_status
+                state: [unavailable, unknown]
+            sequence:
+              - stop: Machine offline
+          - conditions:
+              - condition: state
+                entity_id: sensor.coffee_machine_status
+                state: "Off"
+            sequence:
+              - action: switch.turn_on
+                target:
+                  entity_id: switch.coffee_machine_power_no_clean
+        default:
+          - action: switch.turn_off
+            target:
+              entity_id: switch.coffee_machine_power
+
+  coffee_maintenance_done:
+    alias: "Coffee: maintenance done"
+    description: Marks a maintenance task as done now (stores the date and the current cup count).
+    icon: mdi:wrench-check
+    mode: queued
+    fields:
+      task:
+        name: Task
+        required: true
+        selector:
+          select:
+            options:
+              - value: grease
+                label: Brew group grease
+              - value: aquaclean
+                label: AquaClean filter
+              - value: descale
+                label: Descaling
+    sequence:
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: "input_datetime.coffee_{{ task }}_last"
+        data:
+          timestamp: "{{ now().timestamp() }}"
+      - action: input_number.set_value
+        target:
+          entity_id: "input_number.coffee_{{ task }}_cups"
+        data:
+          value: "{{ states('sensor.coffee_cups_total') | int(0) }}"
